@@ -1,64 +1,91 @@
-# 🎮 Mona Mayhem
+# Mona Mayhem
 
-**VS Code & GitHub Copilot CLI Workshop** — Build a GitHub Contribution Battle Arena
+Build a retro GitHub contribution battle arena with Astro and GitHub Copilot.
 
-A workshop template for building a retro arcade-themed website with Astro that compares GitHub contribution graphs of two users. This is the **starting point** — you'll build the app step by step using GitHub Copilot.
+[![Astro](https://img.shields.io/badge/Astro-v5-FF5D01?logo=astro&logoColor=white)](https://astro.build/)
+[![Node Adapter](https://img.shields.io/badge/Adapter-Node-339933?logo=node.js&logoColor=white)](https://docs.astro.build/en/guides/integrations-guide/node/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ![Mona Mayhem Screenshot](https://github.com/user-attachments/assets/5eca79e2-cb9f-4e93-aa0d-23666ebde3b7)
-*What you'll build by the end of the workshop*
 
-## 📚 Workshop
+## Why This Project
 
-The workshop supports two tracks — follow the one that matches your preferred workflow:
+Mona Mayhem is a workshop starter for building a game-like web app that compares two GitHub users based on contribution activity.
 
-- **VS Code track** — Chat, Plan Mode, Agent Mode, background agents, and editor-native review loops
-- **CLI track** — `copilot`, `@file` context, `/plan`, autonomous edits, `/fleet`, `/delegate`, and `/review`
+Use it to practice:
 
-| Part | Title | Copilot Focus |
-|------|-------|---------------|
-| [00](workshop/00-overview.md) | Overview | Track selection and learning goals |
-| [01](workshop/01-setup.md) | Setup & Context Engineering | Instructions, permissions, and environment setup |
-| [02](workshop/02-plan-and-scaffold.md) | Plan & Scaffold | Planning the API and page architecture |
-| [03](workshop/03-agent-mode.md) | Build the Game | Agentic implementation and iteration |
-| [04](workshop/04-design-vibes.md) | Design-First Theming | Visual design planning and implementation |
-| [05](workshop/05-polish.md) | Polish & Parallel Work | Parallelism, reviews, and quality passes |
-| [06](workshop/06-bonus.md) | Bonus & Extensions | Open-ended feature ideas and extra Copilot experiments |
+- Prompting and planning with GitHub Copilot
+- API route design in Astro
+- Fast UI iteration with a clear design direction
+- Polishing and reviewing with agent workflows
 
-## 🚀 Quick Start
+## What You Will Build
 
-1. **Create your own repo first** by either:
-   - clicking **Use this template** to create a new repo, or
-   - forking this repository.
-2. Choose your workshop path:
-   - **VS Code:** clone your repo and open it in VS Code.
-   - **GitHub Copilot CLI:** clone your repo locally, install `copilot`, and work from your terminal.
-3. Follow the [workshop guide](workshop/00-overview.md)
+- A themed head-to-head contribution comparison page
+- Dynamic API routes under `src/pages/api/`
+- A server-rendered Astro app ready for local preview and deployment
+
+## Start In 60 Seconds
+
+```bash
+npm install
+npm run dev
+```
+
+Then open the local URL printed by Astro (usually `http://localhost:4321`).
+
+## Workshop Tracks
+
+Choose the track that matches how you like to work:
+
+- VS Code track: editor-first workflow with Chat, Plan Mode, and Agent Mode
+- CLI track: terminal-first workflow with `copilot`, `/plan`, and autonomous edit loops
+
+Start here: [workshop/00-overview.md](workshop/00-overview.md)
+
+## Workshop Roadmap
+
+| Part | Topic | Outcome |
+| --- | --- | --- |
+| [00](workshop/00-overview.md) | Overview | Pick your track and understand goals |
+| [01](workshop/01-setup.md) | Setup & Context | Configure tools and project context |
+| [02](workshop/02-plan-and-scaffold.md) | Plan & Scaffold | Define API/page architecture |
+| [03](workshop/03-agent-mode.md) | Build the Game | Implement core features |
+| [04](workshop/04-design-vibes.md) | Design Vibes | Create a strong visual theme |
+| [05](workshop/05-polish.md) | Polish | Review quality and tighten UX |
+| [06](workshop/06-bonus.md) | Bonus | Extend with custom ideas |
 
 ## Prerequisites
 
-### Shared
-
-- GitHub Copilot (Pro, Business, or Enterprise)
 - Git
 - Node.js
+- GitHub Copilot (Pro, Business, or Enterprise)
+- VS Code v1.107+ for the editor track
+- GitHub Copilot CLI for the terminal track
 
-### VS Code track
+## Scripts
 
-- VS Code v1.107+
-- GitHub Copilot extension signed in
+```bash
+npm run dev      # Start local development
+npm run build    # Build production output
+npm run preview  # Preview production build
+npm run lint     # Run lint checks
+```
 
-### CLI track
+## Tech Stack
 
-- GitHub Copilot CLI (`copilot`)
-- Node.js 22+ if you plan to install the CLI via `npm install -g @github/copilot`
-- Or Homebrew / WinGet if you prefer a native package manager install
+- Astro v5
+- @astrojs/node adapter (standalone mode)
+- TypeScript (strict Astro config)
 
-## Technology Stack
+## Repo Structure
 
-- **Framework**: [Astro](https://astro.build/) v5
-- **Runtime**: Node.js with [@astrojs/node](https://docs.astro.build/en/guides/integrations-guide/node/) adapter
-- **Font**: Press Start 2P (retro gaming font)
-- **API**: GitHub's contribution graph API
+```text
+src/pages/                   # App routes
+src/pages/api/               # API endpoints
+src/pages/api/contributions/ # Dynamic contribution routes
+workshop/                    # Step-by-step workshop content
+```
 
 ## License
 

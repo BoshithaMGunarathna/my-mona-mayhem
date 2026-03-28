@@ -1,0 +1,680 @@
+---
+// BattleArena.astro - Interactive battle component using Astro island
+// Fetches GitHub contribution data for two users and compares them
+
+interface DailyContribution {
+	date: string;
+	count: number;
+}
+
+interface ContributionData {
+	username: string;
+	totalContributions: number;
+	contributionsByDay: DailyContribution[];
+	longestStreak: number;
+	currentStreak: number;
+}
+
+interface BattleResult {
+	player1: ContributionData | null;
+	player2: ContributionData | null;
+	error: string | null;
+	winner: string | null;
+}
+---
+
+<div class="battle-arena">
+	<!--Input Section-->
+	<div class="input-section">
+		<div class="player-input">
+			<label for="player1">Player 1 Username</label>
+			<input
+				id="player1"
+				type="text"
+				placeholder="e.g., torvalds"
+				class="username-input"
+			/>
+		</div>
+
+		<button id="battle-btn" class="battle-button">⚔️ BATTLE ⚔️</button>
+
+		<div class="player-input">
+			<label for="player2">Player 2 Username</label>
+			<input
+				id="player2"
+				type="text"
+				placeholder="e.g., octocat"
+				class="username-input"
+			/>
+		</div>
+	</div>
+
+	<!--Results Section-->
+	<div id="results-section" class="results-section" style="display: none;">
+		<div id="error-message" class="error-message"></div>
+
+		<div id="battle-results" class="battle-results">
+			<div class="result-card player1-card">
+				<h3 id="p1-name" class="player-name"></h3>
+				<div id="p1-graph" class="contribution-graph"></div>
+				<div class="date-range">
+					<span id="p1-date-range" class="date-range-text"></span>
+				</div>
+				<div class="stat">
+					<span class="stat-label">Total Contributions</span>
+					<span id="p1-contributions" class="stat-value"></span>
+				</div>
+				<div class="stat">
+					<span class="stat-label">Longest Streak</span>
+					<span id="p1-streak" class="stat-value"></span>
+				</div>
+				<div class="stat">
+					<span class="stat-label">Current Streak</span>
+					<span id="p1-current" class="stat-value"></span>
+				</div>
+			</div>
+
+			<div class="versus-indicator">
+				<span id="winner-text" class="winner-text"></span>
+			</div>
+
+			<div class="result-card player2-card">
+				<h3 id="p2-name" class="player-name"></h3>
+				<div id="p2-graph" class="contribution-graph"></div>
+				<div class="date-range">
+					<span id="p2-date-range" class="date-range-text"></span>
+				</div>
+				<div class="stat">
+					<span class="stat-label">Total Contributions</span>
+					<span id="p2-contributions" class="stat-value"></span>
+				</div>
+				<div class="stat">
+					<span class="stat-label">Longest Streak</span>
+					<span id="p2-streak" class="stat-value"></span>
+				</div>
+				<div class="stat">
+					<span class="stat-label">Current Streak</span>
+					<span id="p2-current" class="stat-value"></span>
+				</div>
+			</div>
+		</div>
+
+		<button id="reset-btn" class="reset-button">← Battle Again</button>
+	</div>
+</div>
+
+<script>
+	// GitHub's contribution color palette
+	const GITHUB_COLORS = {
+		0: '#ebedf0',
+		1: '#c6e48b',
+		2: '#7bc96f',
+		3: '#239a3b',
+		4: '#196127'
+	};
+
+	interface DailyContribution {
+		date: string;
+		count: number;
+	}
+
+	interface ContributionData {
+		username: string;
+		totalContributions: number;
+		contributionsByDay: DailyContribution[];
+		longestStreak: number;
+		currentStreak: number;
+	}
+
+	interface ErrorResponse {
+		error: string;
+		status: number;
+		details?: string;
+	}
+
+	// Get DOM elements
+	const player1Input = document.getElementById('player1') as HTMLInputElement;
+	const player2Input = document.getElementById('player2') as HTMLInputElement;
+	const battleBtn = document.getElementById('battle-btn') as HTMLButtonElement;
+	const resetBtn = document.getElementById('reset-btn') as HTMLButtonElement;
+	const resultsSection = document.getElementById('results-section') as HTMLDivElement;
+	const errorMessage = document.getElementById('error-message') as HTMLDivElement;
+	const battleResults = document.getElementById('battle-results') as HTMLDivElement;
+
+	const p1Name = document.getElementById('p1-name') as HTMLElement | null;
+	const p2Name = document.getElementById('p2-name') as HTMLElement | null;
+	const p1Graph = document.getElementById('p1-graph') as HTMLElement | null;
+	const p2Graph = document.getElementById('p2-graph') as HTMLElement | null;
+	const p1DateRange = document.getElementById('p1-date-range') as HTMLElement | null;
+	const p2DateRange = document.getElementById('p2-date-range') as HTMLElement | null;
+	const p1Contribs = document.getElementById('p1-contributions') as HTMLElement | null;
+	const p2Contribs = document.getElementById('p2-contributions') as HTMLElement | null;
+	const p1Streak = document.getElementById('p1-streak') as HTMLElement | null;
+	const p2Streak = document.getElementById('p2-streak') as HTMLElement | null;
+	const p1Current = document.getElementById('p1-current') as HTMLElement | null;
+	const p2Current = document.getElementById('p2-current') as HTMLElement | null;
+	const winnerText = document.getElementById('winner-text') as HTMLElement | null;
+
+	function hasResultElements(): boolean {
+		return Boolean(
+			p1Name &&
+				p2Name &&
+				p1Graph &&
+				p2Graph &&
+				p1DateRange &&
+				p2DateRange &&
+				p1Contribs &&
+				p2Contribs &&
+				p1Streak &&
+				p2Streak &&
+				p1Current &&
+				p2Current &&
+				winnerText
+		);
+	}
+
+	// Fetch contribution data from API
+	async function fetchContributions(username: string): Promise<ContributionData | null> {
+		try {
+			const response = await fetch(`/api/contributions/${username}`);
+
+			if (!response.ok) {
+				const data = (await response.json()) as ErrorResponse;
+				throw new Error(data.details || data.error || 'User not found');
+			}
+
+			const data = (await response.json()) as ContributionData;
+			return data;
+		} catch (error) {
+			const errorMsg = error instanceof Error ? error.message : 'Failed to fetch data';
+			throw new Error(errorMsg);
+		}
+	}
+
+	// Get color for a contribution level
+	function getContributionColor(count: number): string {
+		if (count === 0) return GITHUB_COLORS[0];
+		if (count < 5) return GITHUB_COLORS[1];
+		if (count < 10) return GITHUB_COLORS[2];
+		if (count < 20) return GITHUB_COLORS[3];
+		return GITHUB_COLORS[4];
+	}
+
+	// Render contribution grid
+	function renderContributionGrid(container: HTMLElement, contributions: DailyContribution[]): void {
+		if (contributions.length === 0) {
+			container.innerHTML = '<p style="text-align: center; color: #999;">No contributions found</p>';
+			return;
+		}
+
+		// Create a map of contributions by date for O(1) lookup
+		const contribMap = new Map(contributions.map(c => [c.date, c.count]));
+
+		// Create a grid for the last 52 weeks (one square per day)
+		const grid = document.createElement('div');
+		grid.className = 'contribution-grid';
+
+		// Show last 52 weeks from today
+		const today = new Date();
+		const startDate = new Date(today);
+		startDate.setDate(startDate.getDate() - 365);
+
+		// Create one week row
+		const weeks: Map<number, HTMLElement> = new Map();
+
+		for (let d = new Date(startDate); d <= today; d.setDate(d.getDate() + 1)) {
+			const dateStr = d.toISOString().split('T')[0];
+			const weekNum = Math.floor((d.getTime() - startDate.getTime()) / (7 * 24 * 60 * 60 * 1000));
+
+			if (!weeks.has(weekNum)) {
+				const weekDiv = document.createElement('div');
+				weekDiv.className = 'contribution-week';
+				weeks.set(weekNum, weekDiv);
+				grid.appendChild(weekDiv);
+			}
+
+			const square = document.createElement('div');
+			square.className = 'contribution-square';
+
+			const count = contribMap.get(dateStr) || 0;
+			const color = getContributionColor(count);
+			square.style.backgroundColor = color;
+			square.title = `${dateStr}: ${count} contributions`;
+
+			weeks.get(weekNum)?.appendChild(square);
+		}
+
+		container.appendChild(grid);
+	}
+
+	// Get date range string
+	function getDateRange(contributions: DailyContribution[]): string {
+		if (contributions.length === 0) return 'No data';
+
+		const first = contributions[0].date;
+		const last = contributions[contributions.length - 1].date;
+
+		if (first === last) {
+			return first;
+		}
+
+		return `${first} to ${last}`;
+	}
+
+	// Handle battle logic
+	async function handleBattle() {
+		const p1 = player1Input.value.trim();
+		const p2 = player2Input.value.trim();
+
+		// Validate inputs
+		if (!p1 || !p2) {
+			showError('Please enter both usernames');
+			return;
+		}
+
+		if (p1.toLowerCase() === p2.toLowerCase()) {
+			showError('Players must have different usernames');
+			return;
+		}
+
+		battleBtn.disabled = true;
+		battleBtn.textContent = '⠿ Fetching data...';
+		errorMessage.textContent = '';
+		battleResults.style.display = 'grid';
+
+		try {
+			// Fetch both players' data in parallel
+			const [player1Data, player2Data] = await Promise.all([
+				fetchContributions(p1),
+				fetchContributions(p2)
+			]);
+
+			if (!player1Data || !player2Data) {
+				showError('Failed to fetch one or both user data');
+				return;
+			}
+
+			// Display results
+			displayResults(player1Data, player2Data);
+			resultsSection.style.display = 'block';
+		} catch (error) {
+			const errorMsg = error instanceof Error ? error.message : 'An error occurred';
+			showError(errorMsg);
+		} finally {
+			battleBtn.disabled = false;
+			battleBtn.textContent = '⚔️ BATTLE ⚔️';
+		}
+	}
+
+	// Display battle results
+	function displayResults(player1: ContributionData, player2: ContributionData) {
+		if (!hasResultElements()) {
+			showError('Battle UI is missing required elements. Please refresh the page.');
+			return;
+		}
+
+		// Player 1 data
+		p1Name!.textContent = player1.username;
+
+		// Render contribution graphs
+		p1Graph!.innerHTML = '';
+		p2Graph!.innerHTML = '';
+
+		renderContributionGrid(p1Graph!, player1.contributionsByDay);
+		renderContributionGrid(p2Graph!, player2.contributionsByDay);
+
+		// Display date ranges
+		p1DateRange!.textContent = getDateRange(player1.contributionsByDay);
+		p2DateRange!.textContent = getDateRange(player2.contributionsByDay);
+
+		// Display stats
+		p1Contribs!.textContent = player1.totalContributions.toLocaleString();
+		p1Streak!.textContent = player1.longestStreak.toString();
+		p1Current!.textContent = player1.currentStreak.toString();
+
+		// Player 2 data
+		p2Name!.textContent = player2.username;
+		p2Contribs!.textContent = player2.totalContributions.toLocaleString();
+		p2Streak!.textContent = player2.longestStreak.toString();
+		p2Current!.textContent = player2.currentStreak.toString();
+
+		// Determine winner
+		const p1Card = document.querySelector('.player1-card') as HTMLElement;
+		const p2Card = document.querySelector('.player2-card') as HTMLElement;
+
+		// Reset winner styling
+		p1Card.classList.remove('winner');
+		p2Card.classList.remove('winner');
+
+		if (player1.totalContributions > player2.totalContributions) {
+			p1Card.classList.add('winner');
+			winnerText!.textContent = '🏆 PLAYER 1 WINS! 🏆';
+		} else if (player2.totalContributions > player1.totalContributions) {
+			p2Card.classList.add('winner');
+			winnerText!.textContent = '🏆 PLAYER 2 WINS! 🏆';
+		} else {
+			winnerText!.textContent = '⚔️ IT\'S A TIE! ⚔️';
+		}
+	}
+
+	// Show error message
+	function showError(message: string) {
+		errorMessage.textContent = message;
+		resultsSection.style.display = 'block';
+		battleResults.style.display = 'none';
+	}
+
+	// Reset to battle input mode
+	function handleReset() {
+		player1Input.value = '';
+		player2Input.value = '';
+		resultsSection.style.display = 'none';
+		errorMessage.textContent = '';
+		battleResults.style.display = 'grid';
+		player1Input.focus();
+	}
+
+	// Event listeners
+	battleBtn.addEventListener('click', handleBattle);
+	resetBtn.addEventListener('click', handleReset);
+
+	// Allow Enter key to trigger battle
+	player1Input.addEventListener('keypress', (e) => {
+		if (e.key === 'Enter') handleBattle();
+	});
+
+	player2Input.addEventListener('keypress', (e) => {
+		if (e.key === 'Enter') handleBattle();
+	});
+</script>
+
+<style>
+	.battle-arena {
+		max-width: 1000px;
+		margin: 2rem auto;
+		padding: 2rem;
+		background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+		border-radius: 12px;
+		box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+		font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+			Arial, sans-serif;
+	}
+
+	.input-section {
+		display: flex;
+		gap: 1rem;
+		align-items: flex-end;
+		flex-wrap: wrap;
+		justify-content: center;
+		margin-bottom: 2rem;
+	}
+
+	.player-input {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	.player-input label {
+		color: white;
+		font-weight: 600;
+		font-size: 0.9rem;
+	}
+
+	.username-input {
+		padding: 0.75rem 1rem;
+		border: 2px solid white;
+		border-radius: 6px;
+		font-size: 1rem;
+		min-width: 150px;
+		background: white;
+		color: #333;
+		transition: all 0.3s ease;
+	}
+
+	.username-input:focus {
+		outline: none;
+		background: #f0f0f0;
+		border-color: #ffd700;
+		box-shadow: 0 0 8px rgba(255, 215, 0, 0.5);
+	}
+
+	.battle-button {
+		padding: 0.75rem 2rem;
+		font-size: 1.1rem;
+		font-weight: 700;
+		background: #ffd700;
+		color: #333;
+		border: none;
+		border-radius: 6px;
+		cursor: pointer;
+		transition: all 0.3s ease;
+		white-space: nowrap;
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+	}
+
+	.battle-button:hover:not(:disabled) {
+		background: #ffed4e;
+		transform: translateY(-2px);
+		box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+	}
+
+	.battle-button:active:not(:disabled) {
+		transform: translateY(0);
+	}
+
+	.battle-button:disabled {
+		opacity: 0.7;
+		cursor: not-allowed;
+	}
+
+	.reset-button {
+		padding: 0.75rem 1.5rem;
+		font-size: 0.95rem;
+		font-weight: 600;
+		background: white;
+		color: #667eea;
+		border: 2px solid white;
+		border-radius: 6px;
+		cursor: pointer;
+		transition: all 0.3s ease;
+		margin-top: 1.5rem;
+		display: block;
+		margin-left: auto;
+		margin-right: auto;
+	}
+
+	.reset-button:hover {
+		background: #f0f0f0;
+		transform: translateY(-2px);
+	}
+
+	.results-section {
+		margin-top: 2rem;
+	}
+
+	.error-message {
+		color: #ff6b6b;
+		font-size: 1.1rem;
+		font-weight: 600;
+		text-align: center;
+		padding: 1rem;
+		background: rgba(255, 255, 255, 0.1);
+		border-radius: 6px;
+		margin-bottom: 1rem;
+		min-height: 1.5rem;
+	}
+
+	.battle-results {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		gap: 2rem;
+		align-items: center;
+		margin-bottom: 2rem;
+	}
+
+	.result-card {
+		background: white;
+		border-radius: 8px;
+		padding: 1.5rem;
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+		transition: all 0.3s ease;
+	}
+
+	.result-card.winner {
+		background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+		box-shadow: 0 8px 24px rgba(255, 215, 0, 0.4);
+		transform: scale(1.05);
+	}
+
+	.player-name {
+		margin: 0 0 1rem 0;
+		font-size: 1.5rem;
+		color: #333;
+		word-break: break-word;
+	}
+
+	.result-card.winner .player-name {
+		color: #764ba2;
+	}
+
+	.contribution-graph {
+		margin: 1.5rem 0;
+		padding: 1rem;
+		background: #fafafa;
+		border-radius: 6px;
+		min-height: 120px;
+	}
+
+	.contribution-grid {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 3px;
+		justify-content: center;
+	}
+
+	.contribution-week {
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+	}
+
+	.contribution-square {
+		width: 16px;
+		height: 16px;
+		border-radius: 2px;
+		cursor: pointer;
+		transition: all 0.2s ease;
+		border: 1px solid rgba(0, 0, 0, 0.05);
+	}
+
+	.contribution-square:hover {
+		transform: scale(1.2);
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+	}
+
+	.date-range {
+		text-align: center;
+		margin-bottom: 1rem;
+		padding-bottom: 1rem;
+		border-bottom: 2px solid #eee;
+	}
+
+	.date-range-text {
+		font-size: 0.85rem;
+		color: #999;
+		font-weight: 500;
+	}
+
+	.result-card.winner .date-range {
+		border-bottom-color: rgba(118, 75, 162, 0.2);
+	}
+
+	.stat {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin: 0.75rem 0;
+		padding-bottom: 0.75rem;
+		border-bottom: 1px solid #eee;
+	}
+
+	.result-card.winner .stat {
+		border-bottom-color: rgba(118, 75, 162, 0.2);
+	}
+
+	.stat-label {
+		font-weight: 500;
+		color: #666;
+		font-size: 0.9rem;
+	}
+
+	.stat-value {
+		font-weight: 700;
+		color: #667eea;
+		font-size: 1.2rem;
+	}
+
+	.result-card.winner .stat-value {
+		color: #764ba2;
+	}
+
+	.versus-indicator {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+	}
+
+	.winner-text {
+		font-size: 1.3rem;
+		font-weight: 700;
+		color: white;
+		text-align: center;
+		padding: 1rem;
+		background: rgba(0, 0, 0, 0.2);
+		border-radius: 6px;
+		min-width: 120px;
+	}
+
+	@media (max-width: 768px) {
+		.input-section {
+			flex-direction: column;
+		}
+
+		.player-input {
+			width: 100%;
+		}
+
+		.username-input {
+			min-width: unset;
+			width: 100%;
+		}
+
+		.battle-button {
+			width: 100%;
+		}
+
+		.battle-results {
+			grid-template-columns: 1fr;
+			gap: 1rem;
+		}
+
+		.versus-indicator {
+			order: 2;
+		}
+
+		.player1-card {
+			order: 1;
+		}
+
+		.player2-card {
+			order: 3;
+		}
+
+		.winner-text {
+			font-size: 1.1rem;
+		}
+	}
+</style>

@@ -1,5 +1,5 @@
 ---
-
+import BattleArena from '../components/BattleArena.astro';
 ---
 
 <html lang="en">
@@ -8,10 +8,88 @@
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />
-		<title>Mona Mayhem</title>
+		<title>Mona Mayhem - GitHub Contribution Battle Arena</title>
+		<style>
+			:root {
+				--primary: #667eea;
+				--secondary: #764ba2;
+				--accent: #ffd700;
+				--bg: #0f0f1e;
+				--text: #ffffff;
+			}
+
+			* {
+				margin: 0;
+				padding: 0;
+				box-sizing: border-box;
+			}
+
+			html {
+				font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+					Arial, sans-serif;
+				background: linear-gradient(135deg, var(--bg) 0%, #1a1a2e 100%);
+				color: var(--text);
+			}
+
+			body {
+				padding: 1rem;
+				min-height: 100vh;
+			}
+
+			.container {
+				max-width: 1000px;
+				margin: 0 auto;
+			}
+
+			header {
+				text-align: center;
+				padding: 2rem 0 1rem 0;
+				border-bottom: 2px solid rgba(255, 215, 0, 0.3);
+				margin-bottom: 2rem;
+			}
+
+			h1 {
+				font-size: 2.5rem;
+				font-weight: 800;
+				background: linear-gradient(135deg, var(--accent) 0%, #ffed4e 100%);
+				-webkit-background-clip: text;
+				-webkit-text-fill-color: transparent;
+				background-clip: text;
+				margin-bottom: 0.5rem;
+				letter-spacing: 2px;
+			}
+
+			.subtitle {
+				font-size: 1.1rem;
+				color: rgba(255, 255, 255, 0.8);
+				font-weight: 300;
+			}
+
+			@media (max-width: 768px) {
+				h1 {
+					font-size: 1.8rem;
+					letter-spacing: 1px;
+				}
+
+				.subtitle {
+					font-size: 0.95rem;
+				}
+
+				header {
+					padding: 1.5rem 0 0.75rem 0;
+					margin-bottom: 1.5rem;
+				}
+			}
+		</style>
 	</head>
 	<body>
-		<h1>Mona Mayhem</h1>
-		<p>Welcome to Mona Mayhem! Time to build a GitHub Contribution Battle Arena.</p>
+		<div class="container">
+			<header>
+				<h1>⚔️ MONA MAYHEM ⚔️</h1>
+				<p class="subtitle">GitHub Contribution Battle Arena</p>
+			</header>
+
+			<BattleArena />
+		</div>
 	</body>
 </html>
